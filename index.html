@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>书斋 · 本地电子书管理</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #2d3748;
+      --ink-light: #718096;
+      --paper: #fafaf9;
+      --paper-warm: #fef9f3;
+      --paper-dark: #f7f3ef;
+      --paper-darker: #ebe5dc;
+      --vermillion: #e53e3e;
+      --vermillion-light: #fc8181;
+      --vermillion-bg: #fff5f5;
+      --gold: #d69e2e;
+      --gold-light: #ecc94b;
+      --gold-bg: #fffbeb;
+      --teal: #319795;
+      --teal-light: #38b2ac;
+      --teal-bg: #e6fffa;
+      --muted: #a0aec0;
+      --border: #e8e2d9;
+      --shadow: rgba(45, 55, 72, 0.08);
+      --shadow-deep: rgba(45, 55, 72, 0.15);
+      --success: #38a169;
+      --success-bg: #f0fff4;
+      --radius: 12px;
+      --radius-lg: 16px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--paper-warm) 100%);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      z-index: 100;
+      overflow: hidden;
+      transition: width 0.3s ease;
+    }
+
+    .sidebar.collapsed {
+      width: 64px;
+    }
+
+    .sidebar-header {
+      padding: 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar.collapsed .sidebar-header {
+      padding: 16px 12px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      background: linear-gradient(135deg, var(--vermillion) 0%, #c53030 100%);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.2s;
+    }
+
+    .sidebar.collapsed .logo-text {
+      opacity: 0;
+      width: 0;
+    }
+
+    .logo-main {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .logo-sub {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .sidebar-stats {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .sidebar.collapsed .sidebar-stats {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-value {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--vermillion);
+      line-height: 1.2;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .sidebar.collapsed .stat-label {
+      display: none;
+    }
+
+    .collapse-btn {
+      position: absolute;
+      right: -12px;
+      top: 70px;
+      width: 24px;
+      height: 24px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      transition: all 0.2s;
+      z-index: 10;
+      box-shadow: 0 2px 4px var(--shadow);
+    }
+
+    .collapse-btn:hover {
+      background: var(--paper-dark);
+      color: var(--ink);
+    }
+
+    .collapse-btn svg {
+      transition: transform 0.3s;
+    }
+
+    .sidebar.collapsed .collapse-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 0;
+    }
+
+    .nav-section {
+      margin-bottom: 4px;
+    }
+
+    .nav-section-title {
+      padding: 8px 16px;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: 1;
+      transition: opacity 0.2s;
+    }
+
+    .sidebar.collapsed .nav-section-title {
+      opacity: 0;
+      height: 0;
+      padding: 0;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .nav-item:hover {
+      background: var(--vermillion-bg);
+    }
+
+    .nav-item.active {
+      background: var(--vermillion-bg);
+      border-left-color: var(--vermillion);
+    }
+
+    .nav-icon {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+    }
+
+    .nav-item.active .nav-icon {
+      color: var(--vermillion);
+    }
+
+    .nav-label {
+      font-size: 13px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.2s;
+    }
+
+    .sidebar.collapsed .nav-label {
+      opacity: 0;
+      width: 0;
+    }
+
+    .nav-item.active .nav-label {
+      font-weight: 500;
+    }
+
+    .nav-count {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--paper-darker);
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .sidebar.collapsed .nav-count {
+      display: none;
+    }
+
+    /* Tag Cloud Section */
+    .tag-cloud-section {
+      border-top: 1px solid var(--border);
+      padding: 12px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .sidebar.collapsed .tag-cloud-section {
+      display: none;
+    }
+
+    .tag-cloud-title {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      background: var(--paper-dark);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 11px;
+      color: var(--ink-light);
+    }
+
+    .tag-item:hover {
+      background: var(--teal-bg);
+      color: var(--teal);
+    }
+
+    .tag-item.active {
+      background: var(--teal);
+      color: white;
+    }
+
+    .tag-item .count {
+      font-size: 9px;
+      opacity: 0.7;
+    }
+
+    .tag-item.active .count {
+      opacity: 0.9;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      margin-left: 220px;
+      min-height: 100vh;
+      transition: margin-left 0.3s ease;
+    }
+
+    .main.expanded {
+      margin-left: 64px;
+    }
+
+    /* Header */
+    .header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 64px;
+    }
+
+    .search-container {
+      flex: 1;
+      max-width: 520px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 48px 0 48px;
+      border: 2px solid var(--border);
+      border-radius: 21px;
+      background: var(--paper);
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      transition: all 0.3s ease;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--teal);
+      background: white;
+      box-shadow: 0 0 0 4px rgba(49, 151, 149, 0.1);
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+    }
+
+    .search-badge {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      color: var(--teal);
+      background: var(--teal-bg);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-btn {
+      height: 36px;
+      padding: 0 14px;
+      border: 2px solid var(--border);
+      background: white;
+      border-radius: 18px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .filter-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: white;
+    }
+
+    .filter-btn .arrow {
+      font-size: 9px;
+      transition: transform 0.2s;
+    }
+
+    .filter-btn.active .arrow {
+      transform: rotate(180deg);
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 180px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 40px var(--shadow-deep);
+      padding: 8px 0;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .dropdown-menu.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .dropdown-item {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-size: 13px;
+    }
+
+    .dropdown-item:hover {
+      background: var(--paper-dark);
+    }
+
+    .dropdown-item.selected {
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    .dropdown-checkbox {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: transparent;
+      transition: all 0.15s;
+    }
+
+    .dropdown-item.selected .dropdown-checkbox {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: white;
+    }
+
+    .view-toggle {
+      display: flex;
+      background: var(--paper-dark);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      gap: 2px;
+    }
+
+    .view-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+
+    .view-btn.active {
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 2px 6px var(--shadow);
+    }
+
+    /* Content */
+    .content {
+      padding: 24px 32px;
+    }
+
+    .active-filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .active-filters-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .filter-tag {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--teal-bg);
+      border: 1px solid rgba(49, 151, 149, 0.3);
+      border-radius: 16px;
+      font-size: 12px;
+      color: var(--teal);
+    }
+
+    .filter-tag-remove {
+      width: 14px;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.7;
+      border-radius: 50%;
+      transition: all 0.15s;
+    }
+
+    .filter-tag-remove:hover {
+      opacity: 1;
+      background: rgba(49, 151, 149, 0.2);
+    }
+
+    .clear-all {
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .clear-all:hover {
+      color: var(--ink);
+    }
+
+    /* Search Results Info */
+    .search-info {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: var(--gold-bg);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--gold);
+    }
+
+    .search-info.show {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-info strong {
+      font-weight: 600;
+    }
+
+    /* Book Grid */
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 24px;
+    }
+
+    /* Book Card */
+    .book-card {
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .book-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .book-card.selected::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border: 2px solid var(--teal);
+      border-radius: calc(var(--radius) + 4px);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Cover */
+    .book-cover {
+      aspect-ratio: 2/3;
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 12px var(--shadow), 0 2px 4px var(--shadow);
+      transition: all 0.25s ease;
+    }
+
+    .book-card:hover .book-cover {
+      box-shadow: 0 12px 32px var(--shadow-deep), 0 4px 8px var(--shadow);
+      transform: scale(1.02);
+    }
+
+    .book-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .book-cover-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.6) 100%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .book-card:hover .book-cover-overlay {
+      opacity: 1;
+    }
+
+    .folder-btn {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      background: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      z-index: 10;
+    }
+
+    .book-card:hover .folder-btn {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .folder-btn:hover {
+      background: var(--teal);
+      color: white;
+    }
+
+    .folder-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .book-format {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 9px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: white;
+      letter-spacing: 0.5px;
+      z-index: 2;
+    }
+
+    .book-format.pdf {
+      background: var(--vermillion);
+    }
+
+    .book-score {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: white;
+      padding: 5px 10px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px var(--shadow);
+      z-index: 2;
+    }
+
+    .book-score-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--vermillion);
+    }
+
+    .book-quality {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: white;
+      color: var(--success);
+      border: 1.5px solid var(--success);
+      z-index: 2;
+    }
+
+    .book-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(0,0,0,0.1);
+    }
+
+    .book-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal) 0%, #38b2ac 100%);
+    }
+
+    .book-info {
+      text-align: left;
+    }
+
+    .book-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .book-title::after {
+      content: attr(data-full-title);
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 100%;
+      background: var(--ink);
+      color: white;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-family: 'Noto Sans SC', sans-serif;
+      font-weight: 400;
+      white-space: nowrap;
+      max-width: 300px;
+      z-index: 100;
+      box-shadow: 0 4px 12px var(--shadow-deep);
+    }
+
+    .book-card:hover .book-title::after {
+      display: block;
+    }
+
+    .book-author {
+      font-size: 11px;
+      color: var(--ink-light);
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-author.unknown {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .book-tags {
+      display: flex;
+      gap: 4px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .book-tag {
+      font-size: 10px;
+      color: var(--teal);
+      background: var(--teal-bg);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    /* List View */
+    .book-grid.list-view {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .book-grid.list-view .book-card {
+      display: flex;
+      gap: 20px;
+      padding: 16px 20px;
+      background: white;
+      border-radius: var(--radius);
+      border: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .book-grid.list-view .book-card:hover {
+      border-color: var(--teal);
+      transform: none;
+    }
+
+    .book-grid.list-view .book-card.selected {
+      border-color: var(--teal);
+      background: var(--teal-bg);
+    }
+
+    .book-grid.list-view .book-cover {
+      width: 80px;
+      min-width: 80px;
+      aspect-ratio: 2/3;
+      margin-bottom: 0;
+      border-radius: var(--radius-sm);
+    }
+
+    .book-grid.list-view .book-card-info {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .book-grid.list-view .book-main-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .book-grid.list-view .book-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .book-grid.list-view .book-title {
+      font-size: 15px;
+      -webkit-line-clamp: 1;
+      margin-bottom: 0;
+    }
+
+    .book-grid.list-view .book-author {
+      font-size: 13px;
+    }
+
+    .book-grid.list-view .book-tags {
+      margin-top: 4px;
+    }
+
+    .book-grid.list-view .book-score-col {
+      text-align: center;
+    }
+
+    .book-grid.list-view .book-score {
+      position: static;
+      background: transparent;
+      padding: 0;
+      box-shadow: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .book-grid.list-view .book-score-value {
+      font-size: 18px;
+    }
+
+    .book-grid.list-view .book-score-label {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .book-grid.list-view .book-format-col {
+      text-align: center;
+    }
+
+    .book-grid.list-view .book-format {
+      position: static;
+      font-size: 11px;
+      padding: 6px 12px;
+    }
+
+    .book-grid.list-view .folder-btn {
+      position: static;
+      opacity: 1;
+      transform: none;
+      width: 36px;
+      height: 36px;
+    }
+
+    /* Loading */
+    .loading-more {
+      text-align: center;
+      padding: 40px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .loading-spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border);
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 80px 40px;
+    }
+
+    .empty-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 24px;
+      background: var(--paper-dark);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+    }
+
+    .empty-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .empty-desc {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Status Bar */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0;
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-left {
+      display: flex;
+      gap: 20px;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 55, 72, 0.5);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      background: white;
+      border-radius: var(--radius-lg);
+      width: 90%;
+      max-width: 720px;
+      max-height: 85vh;
+      overflow: hidden;
+      transform: scale(0.95) translateY(20px);
+      transition: transform 0.3s ease;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    }
+
+    .modal-overlay.active .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-header {
+      display: flex;
+      gap: 24px;
+      padding: 28px;
+      background: linear-gradient(135deg, var(--paper) 0%, var(--paper-warm) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-cover {
+      width: 140px;
+      min-width: 140px;
+      aspect-ratio: 2/3;
+      border-radius: var(--radius);
+      box-shadow: 0 8px 24px var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .modal-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-title {
+      font-family: 'Noto Serif SC', serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .modal-author {
+      font-size: 14px;
+      color: var(--ink-light);
+      margin-bottom: 16px;
+    }
+
+    .modal-author.unknown {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .modal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .modal-score {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--vermillion-bg);
+      padding: 8px 14px;
+      border-radius: 16px;
+    }
+
+    .modal-score-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--vermillion);
+    }
+
+    .modal-score-count {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .modal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .modal-tag {
+      font-size: 12px;
+      padding: 5px 12px;
+      background: var(--teal-bg);
+      color: var(--teal);
+      border-radius: 16px;
+    }
+
+    .modal-tag.quality {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .btn {
+      height: 40px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 20px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #2c7a7b;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--paper-darker);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: white;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .modal-close:hover {
+      background: var(--paper-dark);
+      color: var(--ink);
+    }
+
+    .modal-body {
+      padding: 24px 28px;
+    }
+
+    .modal-section {
+      margin-bottom: 16px;
+    }
+
+    .modal-section-title {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .modal-path {
+      font-size: 12px;
+      color: var(--ink-light);
+      background: var(--paper);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      word-break: break-all;
+      font-family: monospace;
+    }
+
+    /* Animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .book-card {
+      animation: fadeInUp 0.35s ease backwards;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .book-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 20px;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        width: 180px;
+      }
+      .main {
+        margin-left: 180px;
+      }
+      .book-grid {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 18px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        display: none;
+      }
+      .main {
+        margin-left: 0;
+      }
+      .header {
+        padding: 0 16px;
+      }
+      .content {
+        padding: 16px;
+      }
+      .filter-bar {
+        display: none;
+      }
+      .book-grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <button class="collapse-btn" onclick="toggleSidebar()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="sidebar-header">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+          </div>
+          <div class="logo-text">
+            <span class="logo-main">书斋</span>
+            <span class="logo-sub">个人藏书</span>
+          </div>
+        </div>
+        <div class="sidebar-stats">
+          <div class="stat-item">
+            <span class="stat-value" id="totalBooks">1,247</span>
+            <span class="stat-label">藏书</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">12</span>
+            <span class="stat-label">分类</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">主题</div>
+          <div class="nav-item active" onclick="filterByCategory('all')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              </svg>
+            </span>
+            <span class="nav-label">全部</span>
+            <span class="nav-count">1,247</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('history')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+              </svg>
+            </span>
+            <span class="nav-label">历史</span>
+            <span class="nav-count">286</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('literature')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                <path d="M2 17l10 5 10-5"/>
+                <path d="M2 12l10 5 10-5"/>
+              </svg>
+            </span>
+            <span class="nav-label">文学</span>
+            <span class="nav-count">342</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('philosophy')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </span>
+            <span class="nav-label">哲学</span>
+            <span class="nav-count">98</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('social')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </span>
+            <span class="nav-label">社会科学</span>
+            <span class="nav-count">156</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('business')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="1" x2="12" y2="23"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+            </span>
+            <span class="nav-label">商业管理</span>
+            <span class="nav-count">124</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('science')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+              </svg>
+            </span>
+            <span class="nav-label">科普</span>
+            <span class="nav-count">87</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('psychology')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </span>
+            <span class="nav-label">心理学</span>
+            <span class="nav-count">73</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('biography')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <span class="nav-label">传记</span>
+            <span class="nav-count">45</span>
+          </div>
+          <div class="nav-item" onclick="filterByCategory('art')">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </span>
+            <span class="nav-label">艺术</span>
+            <span class="nav-count">36</span>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Tag Cloud -->
+      <div class="tag-cloud-section">
+        <div class="tag-cloud-title">热门标签</div>
+        <div class="tag-cloud" id="tagCloud"></div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main" id="main">
+      <header class="header">
+        <div class="header-inner">
+          <div class="search-container">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索书名、作者或标签...">
+            <span class="search-badge">繁简</span>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-dropdown">
+              <button class="filter-btn" id="scoreFilter">
+                评分 <span class="arrow">▼</span>
+              </button>
+              <div class="dropdown-menu" id="scoreMenu">
+                <div class="dropdown-item selected" onclick="selectFilter(this, 'score', 'all')">
+                  <span>不限</span>
+                  <span class="dropdown-checkbox">✓</span>
+                </div>
+                <div class="dropdown-item" onclick="selectFilter(this, 'score', 8)">
+                  <span>8分以上</span>
+                  <span class="dropdown-checkbox"></span>
+                </div>
+                <div class="dropdown-item" onclick="selectFilter(this, 'score', 7)">
+                  <span>7-8分</span>
+                  <span class="dropdown-checkbox"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-dropdown">
+              <button class="filter-btn" id="formatFilter">
+                格式 <span class="arrow">▼</span>
+              </button>
+              <div class="dropdown-menu" id="formatMenu">
+                <div class="dropdown-item selected" onclick="selectFilter(this, 'format', 'all')">
+                  <span>全部</span>
+                  <span class="dropdown-checkbox">✓</span>
+                </div>
+                <div class="dropdown-item" onclick="selectFilter(this, 'format', 'ebook')">
+                  <span>电子书</span>
+                  <span class="dropdown-checkbox"></span>
+                </div>
+                <div class="dropdown-item" onclick="selectFilter(this, 'format', 'pdf')">
+                  <span>PDF</span>
+                  <span class="dropdown-checkbox"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="view-toggle">
+              <button class="view-btn active" data-view="grid">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7"/>
+                  <rect x="14" y="3" width="7" height="7"/>
+                  <rect x="14" y="14" width="7" height="7"/>
+                  <rect x="3" y="14" width="7" height="7"/>
+                </svg>
+              </button>
+              <button class="view-btn" data-view="list">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="8" y1="6" x2="21" y2="6"/>
+                  <line x1="8" y1="12" x2="21" y2="12"/>
+                  <line x1="8" y1="18" x2="21" y2="18"/>
+                  <line x1="3" y1="6" x2="3.01" y2="6"/>
+                  <line x1="3" y1="12" x2="3.01" y2="12"/>
+                  <line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="active-filters" id="activeFilters">
+          <span class="active-filters-label">筛选条件：</span>
+          <div class="filter-tag">
+            <span>历史</span>
+            <span class="filter-tag-remove">×</span>
+          </div>
+          <div class="filter-tag">
+            <span>8分以上</span>
+            <span class="filter-tag-remove">×</span>
+          </div>
+          <span class="clear-all">清除全部</span>
+        </div>
+
+        <div class="search-info" id="searchInfo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="M21 21l-4.35-4.35"/>
+          </svg>
+          找到 <strong id="searchResultCount">0</strong> 本书
+        </div>
+
+        <div class="book-grid" id="bookGrid"></div>
+
+        <div class="loading-more" id="loadingMore" style="display: none;">
+          <div class="loading-spinner"></div>
+          加载更多中...
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+          <div class="empty-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="M21 21l-4.35-4.35"/>
+            </svg>
+          </div>
+          <h3 class="empty-title">没有找到符合条件的书</h3>
+          <p class="empty-desc">试试调整筛选条件或搜索关键词</p>
+        </div>
+
+        <div class="status-bar">
+          <div class="status-left">
+            <div class="status-item">
+              <span class="status-dot"></span>
+              <span>数据库已同步</span>
+            </div>
+            <span id="bookCount">显示 0 本书</span>
+          </div>
+          <div class="status-right">
+            上次扫描：2026-04-19 14:30
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+      <div class="modal-header">
+        <div class="modal-cover" id="modalCover"></div>
+        <div class="modal-info">
+          <h2 class="modal-title" id="modalTitle"></h2>
+          <p class="modal-author" id="modalAuthor"></p>
+          <div class="modal-meta">
+            <div class="modal-score">
+              <span class="modal-score-value" id="modalScore"></span>
+              <span class="modal-score-count" id="modalScoreCount"></span>
+            </div>
+          </div>
+          <div class="modal-tags" id="modalTags"></div>
+          <div class="modal-actions">
+            <button class="btn btn-primary" id="modalOpenFolder">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              打开所在文件夹
+            </button>
+            <button class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="1"/>
+                <circle cx="19" cy="12" r="1"/>
+                <circle cx="5" cy="12" r="1"/>
+              </svg>
+              更多操作
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section">
+          <div class="modal-section-title">文件路径</div>
+          <div class="modal-path" id="modalPath"></div>
+        </div>
+        <div class="modal-section">
+          <div class="modal-section-title">文件信息</div>
+          <div class="modal-meta">
+            <div class="modal-meta-item">
+              <span class="modal-meta-label">格式</span>
+              <span class="modal-meta-value" id="modalFormat"></span>
+            </div>
+            <div class="modal-meta-item">
+              <span class="modal-meta-label">大小</span>
+              <span class="modal-meta-value" id="modalSize"></span>
+            </div>
+            <div class="modal-meta-item">
+              <span class="modal-meta-label">添加日期</span>
+              <span class="modal-meta-value" id="modalAddedDate"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PLACEHOLDER_COVER = 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=300&h=450&fit=crop';
+
+    // All tags with counts
+    const allTags = [
+      { name: '历史', count: 156 },
+      { name: '文学', count: 142 },
+      { name: '明朝', count: 87 },
+      { name: '心理学', count: 76 },
+      { name: '哲学', count: 68 },
+      { name: '科普', count: 65 },
+      { name: '商业', count: 58 },
+      { name: '唐朝', count: 54 },
+      { name: '社会学', count: 49 },
+      { name: '人类学', count: 43 },
+      { name: '投资', count: 41 },
+      { name: '思维', count: 38 },
+      { name: '小说', count: 125 },
+      { name: '传记', count: 45 },
+      { name: '经济', count: 67 },
+      { name: '管理', count: 52 },
+      { name: '物理', count: 34 },
+      { name: '行为经济学', count: 28 },
+      { name: '决策', count: 25 },
+      { name: '拉美文学', count: 22 },
+      { name: '反乌托邦', count: 18 },
+      { name: '入门', count: 35 },
+      { name: '中国', count: 89 },
+      { name: '世界史', count: 47 },
+      { name: '通史', count: 32 }
+    ];
+
+    // Sample book data
+    const allBooks = [
+      { id: 1, title: '人类简史', subtitle: '从动物到上帝', author: '尤瓦尔·赫拉利', score: 9.1, scoreCount: 89423, format: 'EPUB', size: '3.2 MB', date: '2024-03-15', path: 'D:\\book\\历史\\人类简史：从动物到上帝 (豆瓣9.1).epub', tags: ['历史', '人类学'], quality: '精校', cover: 'https://images-na.ssl-images-amazon.com/images/I/81Mz5H0yuXL._AC_UL210_.jpg', reading: false, category: 'history' },
+      { id: 2, title: '三体', subtitle: '', author: '刘慈欣', score: 8.8, scoreCount: 156789, format: 'EPUB', size: '2.4 MB', date: '2024-02-28', path: 'D:\\book\\科幻\\三体.epub', tags: ['科幻', '小说'], quality: '完整', cover: 'https://images-na.ssl-images-amazon.com/images/I/51HzJz+jHmL._AC_UL210_.jpg', reading: false, category: 'literature' },
+      { id: 3, title: '百年孤独', subtitle: '', author: '加西亚·马尔克斯', score: 9.2, scoreCount: 124567, format: 'MOBI', size: '1.8 MB', date: '2024-01-20', path: 'D:\\book\\文学\\百年孤独.mobi', tags: ['文学', '拉美文学'], quality: '精校', cover: 'https://images-na.ssl-images-amazon.com/images/I/81IRiMhfSPL._AC_UL210_.jpg', reading: false, category: 'literature' },
+      { id: 4, title: '思考，快与慢', subtitle: '', author: '丹尼尔·卡尼曼', score: 8.9, scoreCount: 45678, format: 'PDF', size: '5.2 MB', date: '2024-03-01', path: 'D:\\book\\心理学\\思考快与慢.pdf', tags: ['心理学', '思维', '行为经济学', '决策'], quality: '', cover: PLACEHOLDER_COVER, reading: false, category: 'psychology' },
+      { id: 5, title: '万历十五年', subtitle: '', author: '黄仁宇', score: 8.7, scoreCount: 34567, format: 'EPUB', size: '1.5 MB', date: '2024-02-14', path: 'D:\\book\\历史\\万历十五年.epub', tags: ['历史', '明朝'], quality: '精校', cover: 'https://images-na.ssl-images-amazon.com/images/I/71RMps1HSSL._AC_UL210_.jpg', reading: true, progress: 100, category: 'history' },
+      { id: 6, title: '1984', subtitle: '', author: '乔治·奥威尔', score: 9.4, scoreCount: 234567, format: 'AZW3', size: '0.9 MB', date: '2024-03-18', path: 'D:\\book\\文学\\1984.azw3', tags: ['文学', '反乌托邦'], quality: '完整', cover: 'https://images-na.ssl-images-amazon.com/images/I/71rpa1-7vIL._AC_UL210_.jpg', reading: false, category: 'literature' },
+      { id: 7, title: '苏菲的世界', subtitle: '', author: '乔斯坦·贾德', score: 8.5, scoreCount: 67890, format: 'EPUB', size: '2.1 MB', date: '2024-01-08', path: 'D:\\book\\哲学\\苏菲的世界.epub', tags: ['哲学', '入门'], quality: '', cover: 'https://images-na.ssl-images-amazon.com/images/I/81g0JZuA3nL._AC_UL210_.jpg', reading: false, category: 'philosophy' },
+      { id: 8, title: '原则', subtitle: '', author: '瑞·达利欧', score: 8.3, scoreCount: 56789, format: 'MOBI', size: '4.3 MB', date: '2024-02-22', path: 'D:\\book\\商业\\原则.mobi', tags: ['商业', '管理'], quality: '未删减', cover: 'https://images-na.ssl-images-amazon.com/images/I/81V5xoylSPL._AC_UL210_.jpg', reading: false, category: 'business' },
+      { id: 9, title: '明朝那些事儿', subtitle: '全集', author: '当年明月', score: 9.1, scoreCount: 98765, format: 'PDF', size: '12.8 MB', date: '2023-12-01', path: 'D:\\book\\历史\\明朝那些事儿.pdf', tags: ['历史', '明朝', '通史'], quality: '完整', cover: PLACEHOLDER_COVER, reading: true, progress: 92, category: 'history' },
+      { id: 10, title: '上帝掷骰子吗', subtitle: '量子物理史话', author: '曹天元', score: 9.0, scoreCount: 45678, format: 'EPUB', size: '3.4 MB', date: '2024-03-10', path: 'D:\\book\\科普\\上帝掷骰子吗.epub', tags: ['科普', '物理'], quality: '精校', cover: 'https://images-na.ssl-images-amazon.com/images/I/71V1W4auUpL._AC_UL210_.jpg', reading: false, category: 'science' },
+      { id: 11, title: '穷查理宝典', subtitle: '', author: '彼得·考夫曼', score: 8.6, scoreCount: 34567, format: 'EPUB', size: '5.6 MB', date: '2024-02-05', path: 'D:\\book\\商业\\穷查理宝典.epub', tags: ['商业', '投资'], quality: '', cover: 'https://images-na.ssl-images-amazon.com/images/I/71JLRhBtJ2L._AC_UL210_.jpg', reading: false, category: 'business' },
+      { id: 12, title: '中国哲学简史', subtitle: '', author: '冯友兰', score: 9.2, scoreCount: 28900, format: 'EPUB', size: '2.8 MB', date: '2024-01-25', path: 'D:\\book\\哲学\\中国哲学简史.epub', tags: ['哲学', '中国'], quality: '精校', cover: 'https://images-na.ssl-images-amazon.com/images/I/71Q9tMg8C5L._AC_UL210_.jpg', reading: false, category: 'philosophy' },
+    ];
+
+    let displayedBooks = [];
+    let selectedTags = new Set();
+    let selectedCategory = 'all';
+    let selectedScore = 'all';
+    let selectedFormat = 'all';
+    let searchQuery = '';
+    let selectedBookId = null;
+    let currentView = 'grid';
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+      document.getElementById('main').classList.toggle('expanded');
+    }
+
+    function renderTagCloud() {
+      const container = document.getElementById('tagCloud');
+      container.innerHTML = allTags.slice(0, 15).map(tag => `
+        <div class="tag-item ${selectedTags.has(tag.name) ? 'active' : ''}" onclick="toggleTag('${tag.name}')">
+          ${tag.name}
+          <span class="count">${tag.count}</span>
+        </div>
+      `).join('');
+    }
+
+    function toggleTag(tagName) {
+      if (selectedTags.has(tagName)) {
+        selectedTags.delete(tagName);
+      } else {
+        selectedTags.add(tagName);
+      }
+      renderTagCloud();
+      filterBooks();
+    }
+
+    function filterByCategory(category) {
+      selectedCategory = category;
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      filterBooks();
+    }
+
+    function selectFilter(el, type, value) {
+      const menu = el.closest('.dropdown-menu');
+      menu.querySelectorAll('.dropdown-item').forEach(item => {
+        item.classList.remove('selected');
+        item.querySelector('.dropdown-checkbox').textContent = '';
+      });
+      el.classList.add('selected');
+      el.querySelector('.dropdown-checkbox').textContent = '✓';
+
+      if (type === 'score') selectedScore = value;
+      if (type === 'format') selectedFormat = value;
+
+      menu.classList.remove('show');
+      filterBooks();
+    }
+
+    function filterBooks() {
+      displayedBooks = allBooks.filter(book => {
+        // Category filter
+        if (selectedCategory !== 'all' && book.category !== selectedCategory) return false;
+
+        // Tag filter
+        if (selectedTags.size > 0) {
+          const hasTag = Array.from(selectedTags).some(tag => book.tags.includes(tag));
+          if (!hasTag) return false;
+        }
+
+        // Score filter
+        if (selectedScore !== 'all' && book.score < selectedScore) return false;
+
+        // Format filter
+        if (selectedFormat === 'ebook' && book.format === 'PDF') return false;
+        if (selectedFormat === 'pdf' && book.format !== 'PDF') return false;
+
+        // Search filter
+        if (searchQuery) {
+          const query = searchQuery.toLowerCase();
+          const matchTitle = book.title.toLowerCase().includes(query);
+          const matchAuthor = book.author.toLowerCase().includes(query);
+          const matchTags = book.tags.some(tag => tag.toLowerCase().includes(query));
+          if (!matchTitle && !matchAuthor && !matchTags) return false;
+        }
+
+        return true;
+      });
+
+      document.getElementById('totalBooks').textContent = displayedBooks.length;
+      renderBooks();
+      updateSearchInfo();
+    }
+
+    function updateSearchInfo() {
+      const info = document.getElementById('searchInfo');
+      const empty = document.getElementById('emptyState');
+      const grid = document.getElementById('bookGrid');
+
+      if (searchQuery || selectedTags.size > 0 || selectedCategory !== 'all' || selectedScore !== 'all') {
+        if (displayedBooks.length > 0) {
+          info.classList.add('show');
+          document.getElementById('searchResultCount').textContent = displayedBooks.length;
+          empty.style.display = 'none';
+        } else {
+          info.classList.remove('show');
+          empty.style.display = 'block';
+        }
+      } else {
+        info.classList.remove('show');
+        empty.style.display = 'none';
+      }
+    }
+
+    function renderBooks() {
+      const grid = document.getElementById('bookGrid');
+
+      if (displayedBooks.length === 0) {
+        grid.innerHTML = '';
+        return;
+      }
+
+      grid.innerHTML = displayedBooks.map(book => {
+        const fullTitle = book.title + (book.subtitle ? '：' + book.subtitle : '');
+        const displayTitle = fullTitle || '未知书名';
+        const displayAuthor = book.author || '';
+        const authorClass = book.author ? '' : 'unknown';
+        const authorText = book.author || '未知作者';
+
+        if (currentView === 'list') {
+          return `
+            <div class="book-card" onclick="openModal(${book.id})" data-id="${book.id}">
+              <div class="book-cover">
+                <img src="${book.cover}" alt="${displayTitle}" onerror="this.src='${PLACEHOLDER_COVER}'">
+                <span class="book-format ${book.format === 'PDF' ? 'pdf' : ''}">${book.format}</span>
+              </div>
+              <div class="book-card-info">
+                <div class="book-main-info">
+                  <div class="book-title-row">
+                    <div class="book-title" data-full-title="${displayTitle}">${displayTitle}</div>
+                  </div>
+                  <div class="book-author ${authorClass}">${authorText}</div>
+                  <div class="book-tags">
+                    ${book.tags.slice(0, 3).map(tag => `<span class="book-tag">${tag}</span>`).join('')}
+                  </div>
+                </div>
+                <div class="book-score-col">
+                  <div class="book-score">
+                    <span class="book-score-value">${book.score || '--'}</span>
+                    <span class="book-score-label">评分</span>
+                  </div>
+                </div>
+                <div class="book-format-col">
+                  <span class="book-format ${book.format === 'PDF' ? 'pdf' : ''}">${book.format}</span>
+                </div>
+                <button class="folder-btn" onclick="event.stopPropagation(); openFolder('${book.path.replace(/\\/g, '\\\\')}')" title="打开文件夹">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="book-card" onclick="openModal(${book.id})" data-id="${book.id}">
+            <div class="book-cover">
+              <img src="${book.cover}" alt="${displayTitle}" onerror="this.src='${PLACEHOLDER_COVER}'">
+              <div class="book-cover-overlay"></div>
+              <span class="book-format ${book.format === 'PDF' ? 'pdf' : ''}">${book.format}</span>
+              <div class="book-score">
+                <span class="book-score-value">${book.score || '--'}</span>
+              </div>
+              ${book.quality ? `<span class="book-quality">${book.quality}</span>` : ''}
+              ${book.reading && book.progress < 100 ? `
+                <div class="book-progress">
+                  <div class="book-progress-bar" style="width: ${book.progress}%"></div>
+                </div>
+              ` : ''}
+              <button class="folder-btn" onclick="event.stopPropagation(); openFolder('${book.path.replace(/\\/g, '\\\\')}')" title="打开文件夹">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="book-info">
+              <div class="book-title" data-full-title="${displayTitle}">${displayTitle}</div>
+              <div class="book-author ${authorClass}">${authorText}</div>
+              <div class="book-tags">
+                ${book.tags.slice(0, 2).map(tag => `<span class="book-tag">${tag}</span>`).join('')}
+                ${book.tags.length > 2 ? `<span class="book-tag">+${book.tags.length - 2}</span>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('bookCount').textContent = `显示 ${displayedBooks.length} 本书`;
+    }
+
+    function openFolder(path) {
+      alert('正式版本中将打开文件夹并定位到:\n' + path);
+    }
+
+    let currentBook = null;
+
+    function openModal(bookId) {
+      currentBook = displayedBooks.find(b => b.id === bookId);
+      if (!currentBook) return;
+
+      selectedBookId = bookId;
+      document.querySelectorAll('.book-card').forEach(c => c.classList.remove('selected'));
+      document.querySelector(`[data-id="${bookId}"]`)?.classList.add('selected');
+
+      const fullTitle = currentBook.title + (currentBook.subtitle ? '：' + currentBook.subtitle : '');
+      const displayTitle = fullTitle || '未知书名';
+      const authorText = currentBook.author || '未知作者';
+      const authorClass = currentBook.author ? '' : 'unknown';
+
+      document.getElementById('modalCover').innerHTML = `<img src="${currentBook.cover}" alt="${displayTitle}" onerror="this.src='${PLACEHOLDER_COVER}'">`;
+      document.getElementById('modalTitle').textContent = displayTitle;
+      document.getElementById('modalAuthor').textContent = authorText;
+      document.getElementById('modalAuthor').className = 'modal-author ' + authorClass;
+      document.getElementById('modalScore').textContent = currentBook.score || '--';
+      document.getElementById('modalScoreCount').textContent = currentBook.scoreCount > 0 ? currentBook.scoreCount.toLocaleString() + '人评价' : '暂无评分';
+      document.getElementById('modalPath').textContent = currentBook.path;
+      document.getElementById('modalFormat').textContent = currentBook.format;
+      document.getElementById('modalSize').textContent = currentBook.size;
+      document.getElementById('modalAddedDate').textContent = currentBook.date;
+
+      const tagsContainer = document.getElementById('modalTags');
+      tagsContainer.innerHTML = currentBook.tags.map(tag => `<span class="modal-tag">${tag}</span>`).join('');
+      if (currentBook.quality) {
+        tagsContainer.innerHTML += `<span class="modal-tag quality">${currentBook.quality}</span>`;
+      }
+
+      document.getElementById('modalOpenFolder').onclick = (e) => {
+        e.stopPropagation();
+        openFolder(currentBook.path);
+      };
+
+      document.getElementById('modalOverlay').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('modalOverlay').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentView = btn.dataset.view;
+        document.getElementById('bookGrid').classList.toggle('list-view', currentView === 'list');
+        renderBooks();
+      });
+    });
+
+    document.querySelectorAll('.filter-dropdown').forEach(dropdown => {
+      const btn = dropdown.querySelector('.filter-btn');
+      const menu = dropdown.querySelector('.dropdown-menu');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.querySelectorAll('.dropdown-menu').forEach(m => { if (m !== menu) m.classList.remove('show'); });
+        menu.classList.toggle('show');
+      });
+    });
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('show'));
+    });
+
+    document.querySelectorAll('.filter-tag-remove').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        btn.parentElement.remove();
+        filterBooks();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      filterBooks();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Init
+    renderTagCloud();
+    filterBooks();
+  </script>
+</body>
+</html>
